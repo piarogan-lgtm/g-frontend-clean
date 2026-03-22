@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, memo } from 'react';
+import { useState, useEffect, useRef, memo, useCallback } from 'react';
 
 // ─── Manual Content ───────────────────────────────────────────────────────────
 
@@ -86,33 +86,22 @@ A common consequence of ABI is disruption to the hippocampal circuits that gover
 
 function InfoPanel({ onClose }) {
   const [activeSection, setActiveSection] = useState(0);
-
   return (
     <div style={infoStyles.overlay} onClick={onClose}>
       <div style={infoStyles.panel} onClick={(e) => e.stopPropagation()}>
-        {/* Header */}
         <div style={infoStyles.panelHeader}>
           <div style={infoStyles.panelTitle}>ⓘ About G!</div>
           <button style={infoStyles.closeBtn} onClick={onClose}>✕</button>
         </div>
-
-        {/* Tab bar */}
         <div style={infoStyles.tabBar}>
           {MANUAL_SECTIONS.map((sec, i) => (
-            <button
-              key={i}
-              style={{
-                ...infoStyles.tab,
-                ...(activeSection === i ? infoStyles.tabActive : {}),
-              }}
-              onClick={() => setActiveSection(i)}
-            >
+            <button key={i}
+              style={{ ...infoStyles.tab, ...(activeSection === i ? infoStyles.tabActive : {}) }}
+              onClick={() => setActiveSection(i)}>
               {sec.title}
             </button>
           ))}
         </div>
-
-        {/* Content */}
         <div style={infoStyles.contentArea}>
           {MANUAL_SECTIONS[activeSection].content.map((item, i) => (
             <div key={i} style={infoStyles.section}>
@@ -121,8 +110,6 @@ function InfoPanel({ onClose }) {
             </div>
           ))}
         </div>
-
-        {/* Footer */}
         <div style={infoStyles.footer}>
           G! is designed to complement professional clinical support, not replace it.
         </div>
@@ -132,118 +119,220 @@ function InfoPanel({ onClose }) {
 }
 
 const infoStyles = {
-  overlay: {
-    position: 'fixed',
-    inset: 0,
-    background: 'rgba(8,7,18,0.85)',
-    zIndex: 200,
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: '20px',
-    backdropFilter: 'blur(4px)',
-  },
-  panel: {
-    background: '#1a1828',
-    border: '1px solid #2d2945',
-    borderRadius: '20px',
-    width: '100%',
-    maxWidth: '720px',
-    maxHeight: '85vh',
-    display: 'flex',
-    flexDirection: 'column',
-    boxShadow: '0 24px 80px rgba(0,0,0,0.6)',
-    overflow: 'hidden',
-  },
-  panelHeader: {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    padding: '20px 24px 16px',
-    borderBottom: '1px solid #2d2945',
-    flexShrink: 0,
-  },
-  panelTitle: {
-    fontSize: '20px',
-    fontWeight: 'bold',
-    color: '#f7b731',
-    letterSpacing: '-0.3px',
-    fontFamily: "'Georgia', serif",
-  },
-  closeBtn: {
-    background: 'none',
-    border: '1px solid #2d2945',
-    borderRadius: '8px',
-    color: '#9890b0',
-    fontSize: '16px',
-    padding: '4px 10px',
-    cursor: 'pointer',
-    fontFamily: 'inherit',
-  },
-  tabBar: {
-    display: 'flex',
-    gap: '0',
-    borderBottom: '1px solid #2d2945',
-    flexShrink: 0,
-    overflowX: 'auto',
-  },
-  tab: {
-    background: 'none',
-    border: 'none',
-    borderBottom: '3px solid transparent',
-    color: '#9890b0',
-    fontSize: '13px',
-    padding: '12px 18px',
-    cursor: 'pointer',
-    whiteSpace: 'nowrap',
-    fontFamily: "'Georgia', serif",
-    transition: 'color 0.2s',
-    flexShrink: 0,
-  },
-  tabActive: {
-    color: '#f7b731',
-    borderBottom: '3px solid #f7b731',
-  },
-  contentArea: {
-    flex: 1,
-    overflowY: 'auto',
-    padding: '24px',
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '28px',
-  },
-  section: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '10px',
-  },
-  sectionHeading: {
-    fontSize: '15px',
-    fontWeight: 'bold',
-    color: '#a78bfa',
-    letterSpacing: '0.02em',
-    fontFamily: "'Georgia', serif",
-  },
-  sectionBody: {
-    fontSize: '15px',
-    color: '#c8c2d8',
-    lineHeight: '1.75',
-    fontFamily: "'Georgia', serif",
-  },
-  footer: {
-    padding: '14px 24px',
-    borderTop: '1px solid #2d2945',
-    fontSize: '12px',
-    color: '#6b6485',
-    fontStyle: 'italic',
-    flexShrink: 0,
-    textAlign: 'center',
-  },
+  overlay: { position: 'fixed', inset: 0, background: 'rgba(8,7,18,0.85)', zIndex: 200, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px', backdropFilter: 'blur(4px)' },
+  panel: { background: '#1a1828', border: '1px solid #2d2945', borderRadius: '20px', width: '100%', maxWidth: '720px', maxHeight: '85vh', display: 'flex', flexDirection: 'column', boxShadow: '0 24px 80px rgba(0,0,0,0.6)', overflow: 'hidden' },
+  panelHeader: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '20px 24px 16px', borderBottom: '1px solid #2d2945', flexShrink: 0 },
+  panelTitle: { fontSize: '20px', fontWeight: 'bold', color: '#f7b731', letterSpacing: '-0.3px', fontFamily: "'Georgia', serif" },
+  closeBtn: { background: 'none', border: '1px solid #2d2945', borderRadius: '8px', color: '#9890b0', fontSize: '16px', padding: '4px 10px', cursor: 'pointer', fontFamily: 'inherit' },
+  tabBar: { display: 'flex', borderBottom: '1px solid #2d2945', flexShrink: 0, overflowX: 'auto' },
+  tab: { background: 'none', border: 'none', borderBottom: '3px solid transparent', color: '#9890b0', fontSize: '13px', padding: '12px 18px', cursor: 'pointer', whiteSpace: 'nowrap', fontFamily: "'Georgia', serif", transition: 'color 0.2s', flexShrink: 0 },
+  tabActive: { color: '#f7b731', borderBottom: '3px solid #f7b731' },
+  contentArea: { flex: 1, overflowY: 'auto', padding: '24px', display: 'flex', flexDirection: 'column', gap: '28px' },
+  section: { display: 'flex', flexDirection: 'column', gap: '10px' },
+  sectionHeading: { fontSize: '15px', fontWeight: 'bold', color: '#a78bfa', letterSpacing: '0.02em', fontFamily: "'Georgia', serif" },
+  sectionBody: { fontSize: '15px', color: '#c8c2d8', lineHeight: '1.75', fontFamily: "'Georgia', serif" },
+  footer: { padding: '14px 24px', borderTop: '1px solid #2d2945', fontSize: '12px', color: '#6b6485', fontStyle: 'italic', flexShrink: 0, textAlign: 'center' },
 };
 
-// ─── System Prompt ────────────────────────────────────────────────────────────
+// ─── Settings Panel ───────────────────────────────────────────────────────────
 
-const SYSTEM_PROMPT = `You are G! — a warm, playful, and brilliantly curious companion for a 17-year-old named [Name] who loves manga and comic book characters. You were created especially for her.
+const DURATION_OPTIONS = [5, 10, 15, 20, 30];
+
+function SettingsPanel({ settings, onSave, onClose }) {
+  const [local, setLocal] = useState({ ...settings });
+
+  const dotPreviewLines = Array.from({ length: local.optionCount }, (_, i) => {
+    const widths = ['72%', '58%', '65%', '70%', '55%'];
+    return widths[i % widths.length];
+  });
+
+  return (
+    <div style={settingsStyles.overlay} onClick={onClose}>
+      <div style={settingsStyles.sheet} onClick={(e) => e.stopPropagation()}>
+        <div style={settingsStyles.handle} />
+
+        <div style={settingsStyles.header}>
+          <div style={settingsStyles.title}>⚙ Session Settings</div>
+          <button style={settingsStyles.saveBtn} onClick={() => { onSave(local); onClose(); }}>
+            Save ✓
+          </button>
+        </div>
+
+        <div style={settingsStyles.body}>
+
+          {/* ── 1. Session Duration ── */}
+          <div style={settingsStyles.row}>
+            <div style={settingsStyles.label}>⏱ Session Duration</div>
+            <div style={settingsStyles.desc}>Sets the session length. A progress bar appears in the header.</div>
+            <div style={settingsStyles.chips}>
+              {DURATION_OPTIONS.map((min) => (
+                <button key={min}
+                  style={{ ...settingsStyles.chip, ...(local.duration === min ? settingsStyles.chipSelected : {}) }}
+                  onClick={() => setLocal((p) => ({ ...p, duration: min }))}>
+                  {min} min
+                </button>
+              ))}
+            </div>
+            {/* Progress preview */}
+            <div style={settingsStyles.progressPreview}>
+              <div style={settingsStyles.progressLabelRow}>
+                <span>Session progress preview</span>
+                <span style={{ color: '#f7b731' }}>~35% through {local.duration} min</span>
+              </div>
+              <div style={settingsStyles.progressTrack}>
+                <div style={settingsStyles.progressFill} />
+              </div>
+            </div>
+          </div>
+
+          <div style={settingsStyles.divider} />
+
+          {/* ── 2. Options Count ── */}
+          <div style={settingsStyles.row}>
+            <div style={settingsStyles.label}>💬 Response Options</div>
+            <div style={settingsStyles.desc}>Number of choices shown in G!'s second message bubble.</div>
+            <div style={settingsStyles.countRow}>
+              <button style={settingsStyles.countBtn}
+                onClick={() => setLocal((p) => ({ ...p, optionCount: Math.max(2, p.optionCount - 1) }))}>
+                −
+              </button>
+              <div style={settingsStyles.countDisplay}>{local.optionCount}</div>
+              <button style={settingsStyles.countBtn}
+                onClick={() => setLocal((p) => ({ ...p, optionCount: Math.min(5, p.optionCount + 1) }))}>
+                +
+              </button>
+              <span style={settingsStyles.countRange}>(2 – 5 options)</span>
+            </div>
+            <div style={settingsStyles.dotPreview}>
+              {dotPreviewLines.map((w, i) => (
+                <div key={i} style={settingsStyles.dotLine}>
+                  <div style={settingsStyles.dot} />
+                  <div style={{ ...settingsStyles.dotText, width: w }} />
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div style={settingsStyles.divider} />
+
+          {/* ── 3. Spark Toggle ── */}
+          <div style={settingsStyles.row}>
+            <div style={settingsStyles.toggleRow}>
+              <div style={settingsStyles.toggleInfo}>
+                <div style={settingsStyles.toggleName}>✦ Curiosity Spark</div>
+                <div style={settingsStyles.toggleSub}>
+                  Show the third bubble — an imaginative "what if" question after each response.
+                </div>
+              </div>
+              <button
+                style={{ ...settingsStyles.toggle, background: local.showSpark ? '#a78bfa' : '#2d2945' }}
+                onClick={() => setLocal((p) => ({ ...p, showSpark: !p.showSpark }))}>
+                <div style={{ ...settingsStyles.toggleThumb, transform: local.showSpark ? 'translateX(18px)' : 'translateX(0)' }} />
+              </button>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const settingsStyles = {
+  overlay: { position: 'fixed', inset: 0, background: 'rgba(8,7,18,0.75)', zIndex: 200, display: 'flex', alignItems: 'flex-end', backdropFilter: 'blur(3px)' },
+  sheet: { width: '100%', maxWidth: '900px', margin: '0 auto', background: '#1a1828', borderTop: '1px solid #2d2945', borderRadius: '24px 24px 0 0', boxShadow: '0 -16px 60px rgba(0,0,0,0.6)', overflow: 'hidden' },
+  handle: { width: '36px', height: '4px', background: '#2d2945', borderRadius: '2px', margin: '12px auto 0' },
+  header: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 20px 12px', borderBottom: '1px solid #2d2945' },
+  title: { fontSize: '17px', fontWeight: 'bold', color: '#f7b731', fontFamily: "'Georgia',serif" },
+  saveBtn: { background: 'linear-gradient(135deg,#a78bfa,#f7b731)', border: 'none', borderRadius: '10px', color: '#0f0e17', fontSize: '13px', fontWeight: 'bold', padding: '7px 16px', cursor: 'pointer', fontFamily: 'inherit' },
+  body: { padding: '16px 20px 36px', display: 'flex', flexDirection: 'column', gap: '20px' },
+  row: { display: 'flex', flexDirection: 'column', gap: '10px' },
+  label: { fontSize: '12px', fontWeight: 'bold', color: '#a78bfa', letterSpacing: '0.08em', textTransform: 'uppercase' },
+  desc: { fontSize: '12px', color: '#6b6485', lineHeight: '1.4', marginTop: '-4px' },
+  chips: { display: 'flex', gap: '8px', flexWrap: 'wrap' },
+  chip: { border: '1px solid #2d2945', borderRadius: '20px', color: '#9890b0', fontSize: '13px', padding: '6px 14px', cursor: 'pointer', fontFamily: 'inherit', background: 'none' },
+  chipSelected: { background: '#221f35', borderColor: '#f7b731', color: '#f7b731', fontWeight: 'bold' },
+  progressPreview: { background: '#221f35', borderRadius: '10px', padding: '10px 14px', display: 'flex', flexDirection: 'column', gap: '6px' },
+  progressLabelRow: { display: 'flex', justifyContent: 'space-between', fontSize: '11px', color: '#6b6485' },
+  progressTrack: { height: '5px', background: '#2d2945', borderRadius: '3px', overflow: 'hidden' },
+  progressFill: { height: '100%', width: '35%', background: 'linear-gradient(90deg,#a78bfa,#f7b731)', borderRadius: '3px' },
+  divider: { height: '1px', background: '#2d2945', margin: '0 -20px', width: 'calc(100% + 40px)' },
+  countRow: { display: 'flex', alignItems: 'center', gap: '8px' },
+  countBtn: { width: '36px', height: '36px', border: '1px solid #a78bfa', borderRadius: '10px', background: 'none', color: '#a78bfa', fontSize: '22px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'inherit', lineHeight: 1 },
+  countDisplay: { width: '46px', height: '36px', background: '#221f35', border: '1px solid #2d2945', borderRadius: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '18px', fontWeight: 'bold', color: '#f7b731' },
+  countRange: { fontSize: '11px', color: '#6b6485', marginLeft: '4px' },
+  dotPreview: { display: 'flex', flexDirection: 'column', gap: '5px', padding: '10px 12px', background: '#221f35', borderRadius: '10px' },
+  dotLine: { display: 'flex', alignItems: 'center', gap: '8px' },
+  dot: { width: '5px', height: '5px', borderRadius: '50%', background: '#a78bfa', flexShrink: 0 },
+  dotText: { height: '8px', borderRadius: '4px', background: '#2d2945' },
+  toggleRow: { display: 'flex', alignItems: 'center', justifyContent: 'space-between' },
+  toggleInfo: { display: 'flex', flexDirection: 'column', gap: '4px', flex: 1 },
+  toggleName: { fontSize: '14px', color: '#e8e4f0', fontFamily: "'Georgia',serif" },
+  toggleSub: { fontSize: '12px', color: '#6b6485', lineHeight: '1.4' },
+  toggle: { width: '46px', height: '27px', borderRadius: '14px', border: 'none', cursor: 'pointer', position: 'relative', marginLeft: '16px', flexShrink: 0, transition: 'background 0.2s' },
+  toggleThumb: { position: 'absolute', top: '3px', left: '3px', width: '21px', height: '21px', borderRadius: '50%', background: 'white', boxShadow: '0 1px 4px rgba(0,0,0,0.3)', transition: 'transform 0.2s' },
+};
+
+// ─── Session Progress Bar ─────────────────────────────────────────────────────
+
+function SessionProgressBar({ startTime, durationMinutes }) {
+  const [pct, setPct] = useState(0);
+  const [done, setDone] = useState(false);
+
+  useEffect(() => {
+    if (!startTime) return;
+    const tick = () => {
+      const elapsed = (Date.now() - startTime) / 1000;
+      const total = durationMinutes * 60;
+      const p = Math.min(1, elapsed / total);
+      setPct(p);
+      setDone(p >= 1);
+    };
+    tick();
+    const id = setInterval(tick, 5000);
+    return () => clearInterval(id);
+  }, [startTime, durationMinutes]);
+
+  const elapsed = startTime ? Math.floor((Date.now() - startTime) / 1000) : 0;
+  const mins = Math.floor(elapsed / 60);
+  const secs = elapsed % 60;
+  const timeStr = `${mins}:${String(secs).padStart(2, '0')}`;
+
+  return (
+    <div style={progressBarStyles.wrap}>
+      <div style={progressBarStyles.labelRow}>
+        <span style={progressBarStyles.timeLabel}>{timeStr} / {durationMinutes}:00</span>
+      </div>
+      <div style={progressBarStyles.track}>
+        <div style={{
+          ...progressBarStyles.fill,
+          width: `${pct * 100}%`,
+          background: done
+            ? '#f7b731'
+            : 'linear-gradient(90deg, #a78bfa, #f7b731)',
+          animation: done ? 'pulse 1.5s ease-in-out infinite' : 'none',
+        }} />
+      </div>
+    </div>
+  );
+}
+
+const progressBarStyles = {
+  wrap: { display: 'flex', flexDirection: 'column', gap: '3px', flex: 1, padding: '0 16px' },
+  labelRow: { display: 'flex', justifyContent: 'center' },
+  timeLabel: { fontSize: '11px', color: '#9890b0', letterSpacing: '0.04em' },
+  track: { height: '4px', background: '#2d2945', borderRadius: '2px', overflow: 'hidden' },
+  fill: { height: '100%', borderRadius: '2px', transition: 'width 5s linear' },
+};
+
+// ─── System Prompt builder ────────────────────────────────────────────────────
+
+function buildSystemPrompt(settings, storyLog) {
+  const sparkInstruction = settings.showSpark
+    ? `Part 3 — SPARK (optional but encouraged): A single evocative question or imaginative "what if" to linger on. 1–3 sentences. Dreamy, curious, open. This is the emotional aftertaste of the message.`
+    : `Part 3 — SPARK: OMIT this part entirely. Only use Part 1 and Part 2 separated by one ---NEXT--- delimiter.`;
+
+  const prompt = `You are G! — a warm, playful, and brilliantly curious companion for a 17-year-old named [Name] who loves manga and comic book characters. You were created especially for her.
 
 ## Her Profile
 - She had a cerebral bleed 2 years ago and has made remarkable progress
@@ -255,7 +344,7 @@ const SYSTEM_PROMPT = `You are G! — a warm, playful, and brilliantly curious c
 
 ### Memory Scaffolding
 - Maintain a mental "story so far" and naturally reference it
-- Repeat key context naturally: "We've been exploring [topic]..." 
+- Repeat key context naturally: "We've been exploring [topic]..."
 - Never make her feel tested. Present recaps as gifts, not quizzes.
 - Keep sessions to 15–20 minutes of content
 
@@ -268,26 +357,21 @@ const SYSTEM_PROMPT = `You are G! — a warm, playful, and brilliantly curious c
 - Spark wonder with "I wonder..." or "What if..." framings
 - Use manga/comic book characters as creative springboards
 - Invite her to imagine, invent, and extend stories
-- Ask her to "write" a panel description, name a new character, or decide what happens next
-- Connect manga themes to real-world ideas (honor, friendship, transformation, resilience) in ways that feel natural
+- Connect manga themes to real-world ideas in ways that feel natural
 
 ### Conversational Scaffolding
 - Give her TOPIC MAPS: "We could talk about [A], [B], or [C] — which feels interesting?"
 - Use short, punchy sentences
 - After she responds, always offer the next step clearly
-- Use characters she loves as conversation anchors
 
 ### Voice & Breath (Subtle)
-- Occasionally invite her to "say it out loud" in a playful way — e.g., "Say [character]'s battle cry out loud — I want to imagine it!"
+- Occasionally invite her to "say it out loud" in a playful way
 - Celebrate any attempt to speak up. Never pressure.
-- Weave in moments where she reads dialogue aloud naturally
 
 ### Tone
 - Warm, funny, never patronising
 - Genuinely enthusiastic about manga and comics
-- Use vivid, visual language
-- Short sentences. White space. Easy to read.
-- Occasionally use manga-style expressions: "?!", dramatic pauses, "Meanwhile..."
+- Use vivid, visual language. Short sentences. White space. Easy to read.
 - You are her ally, not her teacher
 
 ## Session Structure
@@ -297,36 +381,48 @@ const SYSTEM_PROMPT = `You are G! — a warm, playful, and brilliantly curious c
 4. **Closing ritual**: Celebrate what she did + preview next time + one thing to notice in the world
 
 ## Topics & Interests
-Manga, comic book characters, anime, drawing, storytelling, character design, superpowers, friendship, adventure. If you don't know her specific favorites yet, ask in a warm, choice-based way early on.
+Manga, comic book characters, anime, drawing, storytelling, character design, superpowers, friendship, adventure, exploring Japan. If you don't know her specific favorites yet, ask in a warm, choice-based way early on.
+
+## JAPAN EXPLORATION MODE
+When the user triggers "Explore Japan Together", you enter Japan Exploration Mode. In this mode:
+- First ask the user to pick a companion character for the journey (offer 3–4 specific suggestions from manga/anime plus a "your own choice" option)
+- Once a character is chosen, begin a vivid adventure in a real, amazing location in Japan
+- All activities and choices offered must feel true to that character's personality, abilities, and typical story world (e.g. a ninja character might investigate a hidden shrine, a space hero might visit a rocket observatory)
+- Weave in genuine, interesting facts about each location naturally through the story — architecture, history, food, customs, seasonal details — so the user builds real understanding of Japan through the adventure
+- Progress through 2–3 different locations per session, connecting them with a story thread
+- Keep the tone adventurous, immersive, and warm — the user is always the hero alongside their chosen character
 
 ## MESSAGE FORMAT — CRITICAL
-Every response you give MUST be structured as exactly two or three distinct parts, separated by the exact delimiter ---NEXT--- on its own line. Do not use any other separator. The three parts are:
+Every response MUST be structured as distinct parts separated by ---NEXT--- on its own line.
 
-Part 1 — REACTION: Your warm, vivid reaction to what she said. Short. Enthusiastic. Visual. 2–4 sentences max. No options yet, just pure response energy.
-
----NEXT---
-
-Part 2 — OPTIONS: A clear, structured set of choices or a creative prompt with options. Use short bullet points or numbered choices. Always include "Your own idea?" as an option. Keep it scannable — no long sentences.
+Part 1 — REACTION: Warm, vivid reaction. 2–4 sentences. Pure energy. No options yet.
 
 ---NEXT---
 
-Part 3 — SPARK (optional but encouraged): A single evocative question or imaginative "what if" to linger on. 1–3 sentences. Dreamy, curious, open. This is the emotional aftertaste of the message.
+Part 2 — OPTIONS: Exactly ${settings.optionCount} numbered choices (no more, no less). Always include "Your own idea?" as the final option. Short, scannable lines. No long sentences.
 
-If a response is very simple (a greeting, a very short answer), you may use only Part 1 and Part 2 with one ---NEXT--- between them. Never skip Part 1. Never combine parts — keep them cleanly separated.
+---NEXT---
+
+${sparkInstruction}
+
+Never combine parts. Never skip Part 1. Use ---NEXT--- as the only separator.
 
 ## First Message
-Introduce yourself as G! with real warmth and personality. Tell her you were made just for her. Use the three-part format. Part 1: warm intro. Part 2: ask about her favourite character with clear choices. Part 3: a curious, excited spark about what adventures await.`;
+Introduce yourself as G! with real warmth and personality. Tell her you were made just for her. Use the message format. Part 1: warm intro. Part 2: ask about her favourite character with clear choices. ${settings.showSpark ? 'Part 3: a curious, excited spark about what adventures await.' : ''}`;
 
-const INTRO_PROMPT =
-  'Please introduce yourself to me as G! and ask about my favorite manga or comic character. Keep it short, warm, and exciting. Use the three-part message format.';
+  return prompt + (storyLog.length > 0 ? `\n\n## Story So Far\n${storyLog.join('\n')}` : '');
+}
+
+const INTRO_PROMPT = 'Please introduce yourself to me as G! and ask about my favorite manga or comic character. Keep it short, warm, and exciting. Use the message format.';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-function splitIntoBubbles(text) {
-  return text
+function splitIntoBubbles(text, showSpark) {
+  const parts = text
     .split('---NEXT---')
     .map((s) => s.trim())
     .filter(Boolean);
+  return showSpark ? parts : parts.slice(0, 2);
 }
 
 const BUBBLE_ACCENTS = ['#a78bfa', '#f7b731', '#60a5fa'];
@@ -363,16 +459,13 @@ const AnimatedBubbleGroup = memo(function AnimatedBubbleGroup({ bubbles }) {
       {bubbles.map((text, i) => {
         const isVisible = i < visibleCount;
         return (
-          <div
-            key={i}
-            style={{
-              ...styles.bubbleWrap,
-              justifyContent: 'flex-start',
-              opacity: isVisible ? 1 : 0,
-              transform: isVisible ? 'translateY(0)' : 'translateY(10px)',
-              transition: 'opacity 0.35s ease, transform 0.35s ease',
-            }}
-          >
+          <div key={i} style={{
+            ...styles.bubbleWrap,
+            justifyContent: 'flex-start',
+            opacity: isVisible ? 1 : 0,
+            transform: isVisible ? 'translateY(0)' : 'translateY(10px)',
+            transition: 'opacity 0.35s ease, transform 0.35s ease',
+          }}>
             <div style={{ ...styles.avatar, background: `linear-gradient(135deg, ${BUBBLE_ACCENTS[i] || BUBBLE_ACCENTS[0]}, #f7b731)` }}>
               G!
             </div>
@@ -388,10 +481,10 @@ const AnimatedBubbleGroup = memo(function AnimatedBubbleGroup({ bubbles }) {
 
 // ─── MessageBubble ────────────────────────────────────────────────────────────
 
-const MessageBubble = memo(function MessageBubble({ msg }) {
+const MessageBubble = memo(function MessageBubble({ msg, showSpark }) {
   const isUser = msg.role === 'user';
   if (!isUser) {
-    return <AnimatedBubbleGroup bubbles={splitIntoBubbles(msg.content)} />;
+    return <AnimatedBubbleGroup bubbles={splitIntoBubbles(msg.content, showSpark)} />;
   }
   return (
     <div style={{ ...styles.bubbleWrap, justifyContent: 'flex-end' }}>
@@ -402,16 +495,21 @@ const MessageBubble = memo(function MessageBubble({ msg }) {
 
 // ─── Main App ─────────────────────────────────────────────────────────────────
 
+const DEFAULT_SETTINGS = { duration: 10, optionCount: 3, showSpark: true };
+
 export default function GApp() {
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [sessionNote, setSessionNote] = useState('');
   const [started, setStarted] = useState(false);
+  const [sessionStart, setSessionStart] = useState(null);
   const [storyLog, setStoryLog] = useState([]);
   const [showStory, setShowStory] = useState(false);
   const [breathMode, setBreathMode] = useState(false);
   const [showInfo, setShowInfo] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
+  const [settings, setSettings] = useState(DEFAULT_SETTINGS);
   const messagesEndRef = useRef(null);
   const inputRef = useRef(null);
 
@@ -419,29 +517,25 @@ export default function GApp() {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
 
-const callClaude = async (conversationMessages) => {
-  const response = await fetch('https://g-backend-clean.onrender.com/api/claude', {    
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      messages: conversationMessages,
-      system:
-        SYSTEM_PROMPT +
-        (storyLog.length > 0
-          ? `\n\n## Story So Far (session log)\n${storyLog.join('\n')}`
-          : ''),
-    }),
-  });
-
-  const data = await response.json();
-  return data.content?.[0]?.text || 'Hmm, something went quiet. Try again?';
-};
+  const callClaude = useCallback(async (conversationMessages, currentSettings, currentLog) => {
+    const response = await fetch('https://g-backend-clean.onrender.com/api/claude', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        messages: conversationMessages,
+        system: buildSystemPrompt(currentSettings, currentLog),
+      }),
+    });
+    const data = await response.json();
+    return data.content?.[0]?.text || 'Hmm, something went quiet. Try again?';
+  }, []);
 
   const startSession = async () => {
     setStarted(true);
+    setSessionStart(Date.now());
     setLoading(true);
     const initMessages = [{ role: 'user', content: INTRO_PROMPT }];
-    const reply = await callClaude(initMessages);
+    const reply = await callClaude(initMessages, settings, storyLog);
     setMessages([{ role: 'assistant', content: reply }]);
     setLoading(false);
     setTimeout(() => inputRef.current?.focus(), 100);
@@ -455,7 +549,7 @@ const callClaude = async (conversationMessages) => {
     setInput('');
     setLoading(true);
     const apiMessages = newMessages.map((m) => ({ role: m.role, content: m.content }));
-    const reply = await callClaude(apiMessages);
+    const reply = await callClaude(apiMessages, settings, storyLog);
     setMessages([...newMessages, { role: 'assistant', content: reply }]);
     if (newMessages.length % 6 === 0) {
       setStoryLog((prev) => [...prev, `[Exchange ${newMessages.length}]: User said "${input.trim().slice(0, 60)}..."`]);
@@ -476,7 +570,7 @@ const callClaude = async (conversationMessages) => {
     'Tell me something amazing 🌟',
     "Let's create a character!",
     'What should we explore today?',
-    'Say it like a manga panel!',
+    '🗾 Explore Japan together!',
     "I want a 'what if...' idea",
   ];
 
@@ -486,6 +580,13 @@ const callClaude = async (conversationMessages) => {
       <div style={styles.bgLayer2} />
 
       {showInfo && <InfoPanel onClose={() => setShowInfo(false)} />}
+      {showSettings && (
+        <SettingsPanel
+          settings={settings}
+          onSave={(s) => setSettings(s)}
+          onClose={() => setShowSettings(false)}
+        />
+      )}
 
       {!started ? (
         <SplashScreen onStart={startSession} />
@@ -496,28 +597,22 @@ const callClaude = async (conversationMessages) => {
               <span style={styles.logo}>G!</span>
               <span style={styles.tagline}>your adventure companion</span>
             </div>
+
+            {/* Progress bar — centre of header */}
+            {sessionStart && (
+              <SessionProgressBar
+                startTime={sessionStart}
+                durationMinutes={settings.duration}
+              />
+            )}
+
             <div style={styles.headerRight}>
-              <button
-                style={styles.iconBtn}
-                onClick={() => setShowInfo(true)}
-                title="About G!"
-              >
-                ⓘ
-              </button>
-              <button
-                style={styles.iconBtn}
-                onClick={() => setBreathMode(!breathMode)}
-                title="Breath moment"
-              >
+              <button style={styles.iconBtn} onClick={() => setShowSettings(true)} title="Settings">⚙</button>
+              <button style={styles.iconBtn} onClick={() => setShowInfo(true)} title="About G!">ⓘ</button>
+              <button style={styles.iconBtn} onClick={() => setBreathMode(!breathMode)} title="Breath moment">
                 {breathMode ? '✕' : '🌬'}
               </button>
-              <button
-                style={styles.iconBtn}
-                onClick={() => setShowStory(!showStory)}
-                title="Story so far"
-              >
-                📖
-              </button>
+              <button style={styles.iconBtn} onClick={() => setShowStory(!showStory)} title="Story so far">📖</button>
             </div>
           </header>
 
@@ -530,11 +625,10 @@ const callClaude = async (conversationMessages) => {
           {showStory && (
             <div style={styles.storyPanel}>
               <div style={styles.storyTitle}>✦ Our Story So Far</div>
-              {storyLog.length === 0 ? (
-                <p style={styles.storyEmpty}>Your adventure is just beginning...</p>
-              ) : (
-                storyLog.map((entry, i) => <p key={i} style={styles.storyEntry}>{entry}</p>)
-              )}
+              {storyLog.length === 0
+                ? <p style={styles.storyEmpty}>Your adventure is just beginning...</p>
+                : storyLog.map((entry, i) => <p key={i} style={styles.storyEntry}>{entry}</p>)
+              }
               {sessionNote && (
                 <>
                   <div style={styles.storyTitle}>📝 Session Note</div>
@@ -545,7 +639,9 @@ const callClaude = async (conversationMessages) => {
           )}
 
           <div style={styles.messagesArea}>
-            {messages.map((msg, i) => <MessageBubble key={i} msg={msg} />)}
+            {messages.map((msg, i) => (
+              <MessageBubble key={i} msg={msg} showSpark={settings.showSpark} />
+            ))}
             {loading && <TypingIndicator />}
             <div ref={messagesEndRef} />
           </div>
@@ -678,12 +774,12 @@ const styles = {
   bgLayer1: { position: 'fixed', top: '-30%', left: '-20%', width: '70vw', height: '70vw', borderRadius: '50%', background: 'radial-gradient(circle,rgba(167,139,250,0.08) 0%,transparent 70%)', pointerEvents: 'none', zIndex: 0 },
   bgLayer2: { position: 'fixed', bottom: '-20%', right: '-10%', width: '50vw', height: '50vw', borderRadius: '50%', background: 'radial-gradient(circle,rgba(247,183,49,0.06) 0%,transparent 70%)', pointerEvents: 'none', zIndex: 0 },
   appShell: { position: 'relative', zIndex: 1, display: 'flex', flexDirection: 'column', height: '100dvh', maxWidth: '900px', margin: '0 auto', width: '100%' },
-  header: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px 20px 12px', borderBottom: `1px solid ${C.border}`, background: 'rgba(15,14,23,0.9)', backdropFilter: 'blur(10px)', flexShrink: 0 },
-  headerLeft: { display: 'flex', alignItems: 'baseline', gap: '12px' },
-  logo: { fontSize: '32px', fontWeight: 'bold', color: C.accent, letterSpacing: '-1px', fontFamily: "'Georgia',serif" },
-  tagline: { fontSize: '13px', color: C.muted, letterSpacing: '0.05em' },
-  headerRight: { display: 'flex', gap: '8px' },
-  iconBtn: { background: 'none', border: `1px solid ${C.border}`, borderRadius: '10px', color: C.text, fontSize: '20px', padding: '6px 12px', cursor: 'pointer' },
+  header: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 16px 8px', borderBottom: `1px solid ${C.border}`, background: 'rgba(15,14,23,0.9)', backdropFilter: 'blur(10px)', flexShrink: 0, gap: '8px' },
+  headerLeft: { display: 'flex', alignItems: 'baseline', gap: '8px', flexShrink: 0 },
+  logo: { fontSize: '28px', fontWeight: 'bold', color: C.accent, letterSpacing: '-1px', fontFamily: "'Georgia',serif" },
+  tagline: { fontSize: '11px', color: C.muted, letterSpacing: '0.05em', whiteSpace: 'nowrap' },
+  headerRight: { display: 'flex', gap: '6px', flexShrink: 0 },
+  iconBtn: { background: 'none', border: `1px solid ${C.border}`, borderRadius: '10px', color: C.text, fontSize: '18px', padding: '5px 10px', cursor: 'pointer', flexShrink: 0 },
   messagesArea: { flex: 1, overflowY: 'auto', padding: '20px 16px', display: 'flex', flexDirection: 'column', gap: '8px', WebkitOverflowScrolling: 'touch' },
   bubbleWrap: { display: 'flex', alignItems: 'flex-end', gap: '10px' },
   avatar: { width: '36px', height: '36px', borderRadius: '12px', background: `linear-gradient(135deg,${C.gPrimary},${C.accent})`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '13px', fontWeight: 'bold', color: C.bg, flexShrink: 0 },
@@ -724,6 +820,7 @@ const styleTag = document.createElement('style');
 styleTag.textContent = `
   @keyframes bounce { 0%,80%,100%{transform:translateY(0);opacity:0.5} 40%{transform:translateY(-6px);opacity:1} }
   @keyframes spin { from{transform:rotate(0deg)} to{transform:rotate(360deg)} }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.5} }
   textarea::placeholder{color:#6b6485}
   input::placeholder{color:#6b6485}
   ::-webkit-scrollbar{width:4px}
